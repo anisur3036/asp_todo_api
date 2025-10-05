@@ -17,18 +17,32 @@ namespace ToDoApi.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
-            return Ok(todos);
+            var todoList = todos.Select(t => new TodoReadDto
+            {
+                Id = t.Id,
+                Description = t.Description,
+                CreatedAt = t.CreatedAt
+            }).ToList();
+
+            return Ok(todoList);
         }
 
         [HttpGet("{id:guid}")]
         public IActionResult GetById([FromRoute] Guid id)
         {
-            var todo = todos.FirstOrDefault(x => x.Id == id);
+            var exsistingTodo = todos.FirstOrDefault(x => x.Id == id);
 
-            if (todo == null)
+            if (exsistingTodo == null)
             {
                 return NotFound();
             }
+
+            var todo = new TodoReadDto
+            {
+                Id = exsistingTodo.Id,
+                Description = exsistingTodo.Description,
+                CreatedAt = exsistingTodo.CreatedAt
+            };
 
             return Ok(todo);
         }
@@ -36,14 +50,9 @@ namespace ToDoApi.Controllers
         [HttpPost]
         public IActionResult Create([FromBody] TodoCreateRequestDto todoDto)
         {
-            if (todoDto == null)
+            if (!ModelState.IsValid)
             {
-                return BadRequest("Data is missing");
-            }
-
-            if (string.IsNullOrEmpty(todoDto.Description))
-            {
-                return BadRequest("Description is missing");
+                return BadRequest(ModelState);
             }
 
             var newTodo = new Todo
@@ -63,12 +72,19 @@ namespace ToDoApi.Controllers
             if (existingTodo == null)
                 return NotFound();
 
-            if (string.IsNullOrEmpty(todoDto.Description))
-                return BadRequest("Description is missing.");
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
 
             existingTodo.Description = todoDto.Description;
 
-            return Ok(existingTodo);
+            var todo = new TodoReadDto
+            {
+                Id = existingTodo.Id,
+                Description = existingTodo.Description,
+                CreatedAt = existingTodo.CreatedAt
+            };
+
+            return Ok(todo);
         }
 
 
